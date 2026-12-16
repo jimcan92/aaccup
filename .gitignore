@@ -13,3 +13,6 @@ screenshots/
 .supabase-home
 supabase/.temp
 .DS_Store
+
+# graphify code graph (regenerated on redeploy)
+graphify-out/
