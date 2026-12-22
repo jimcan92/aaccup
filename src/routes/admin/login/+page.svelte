@@ -7,6 +7,9 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const actionClass =
+		'mt-8 flex h-12 w-full items-center justify-between bg-ink px-5 text-[14px] font-medium text-paper transition-colors hover:bg-ink-soft';
 </script>
 
 <svelte:head>
@@ -90,16 +93,21 @@
 				</div>
 			{/if}
 
-			<a
-				href={data.notListed ? data.logoutUrl : data.loginUrl}
-				class="mt-8 flex h-12 w-full items-center justify-between bg-ink px-5 text-[14px] font-medium text-paper transition-colors hover:bg-ink-soft"
-			>
+			{#snippet actionLabel(label: string)}
 				<span class="inline-flex items-center gap-2.5">
 					<ShieldCheck class="size-4" />
-					{data.notListed ? 'Sign out and use another account' : 'Continue with CTU Accounts'}
+					{label}
 				</span>
 				<ArrowRight class="size-4" />
-			</a>
+			{/snippet}
+			{#if data.notListed}
+				<!-- A plain form post: it ends on CTU Accounts, so the browser itself must navigate. -->
+				<form method="POST" action="/admin/logout">
+					<button type="submit" class={actionClass}>{@render actionLabel('Sign out and use another account')}</button>
+				</form>
+			{:else}
+				<a href={data.loginUrl} class={actionClass}>{@render actionLabel('Continue with CTU Accounts')}</a>
+			{/if}
 
 			<p class="mt-5 text-[12px] leading-relaxed text-ink-soft">
 				{data.notListed

@@ -1,12 +1,13 @@
 import { ACTIVE_CONTENT_KEYS } from '#lib/data/site.js';
 import { sectionHref } from '#lib/admin-links.js';
 import { previewUrl } from '#lib/drive-url.js';
-import { staffProgramIds } from '#lib/server/admin.js';
+import { requireStaff, staffProgramIds } from '#lib/server/admin.js';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
 
 export const load: PageServerLoad = async ({ locals }) => {
+	requireStaff(locals);
 	const { data: blocks } = locals.supabase
 		? await locals.supabase
 				.from('content_blocks')

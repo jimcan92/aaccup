@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import type { Recommendation } from '#lib/data/types.js';
 
@@ -41,7 +42,7 @@
 {#snippet evidence(item: Recommendation)}
 	{#if item.evidenceUrl}
 		<a
-			href={item.evidenceUrl}
+			href={safeHref(item.evidenceUrl)}
 			target={external(item.evidenceUrl) ? '_blank' : undefined}
 			rel={external(item.evidenceUrl) ? 'noopener noreferrer' : undefined}
 			class="inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-program hover:underline"

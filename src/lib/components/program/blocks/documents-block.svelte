@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -89,7 +90,7 @@
 					<span class="font-mono text-[12px] text-paper/70">{openable.indexOf(open) + 1} / {openable.length}</span>
 					<button type="button" onclick={() => step(1)} class="grid size-9 place-items-center hover:bg-paper/10" aria-label="Next document"><ChevronRight class="size-5" /></button>
 				{/if}
-				<a href={current.url} target="_blank" rel="noopener noreferrer" class="hidden h-9 items-center gap-1.5 border border-paper/30 px-3 text-[13px] font-medium hover:bg-paper/10 sm:inline-flex">
+				<a href={safeHref(current.url)} target="_blank" rel="noopener noreferrer" class="hidden h-9 items-center gap-1.5 border border-paper/30 px-3 text-[13px] font-medium hover:bg-paper/10 sm:inline-flex">
 					Open in Drive <ArrowUpRight class="size-4" />
 				</a>
 				<Dialog.Close class="grid size-9 place-items-center hover:bg-paper/10" aria-label="Close"><X class="size-5" /></Dialog.Close>
@@ -97,7 +98,7 @@
 			{#key open}
 				<iframe src={previews[open]} title={current.title} class="min-h-0 w-full flex-1 border-0 bg-white" allow="autoplay"></iframe>
 			{/key}
-			<a href={current.url} target="_blank" rel="noopener noreferrer" class="flex h-11 items-center justify-center gap-1.5 border-t border-paper/15 text-[13px] font-medium sm:hidden">
+			<a href={safeHref(current.url)} target="_blank" rel="noopener noreferrer" class="flex h-11 items-center justify-center gap-1.5 border-t border-paper/15 text-[13px] font-medium sm:hidden">
 				Open in Drive <ArrowUpRight class="size-4" />
 			</a>
 		{/if}

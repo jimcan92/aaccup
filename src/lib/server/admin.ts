@@ -46,7 +46,19 @@ export function integer(form: FormData, name: string, fallback = 0): number {
 	return Number.isFinite(value) ? value : fallback;
 }
 
-/** Turn a Supabase error into a form failure with a readable message. */
+/** What the browser is told when the real error stays in the server log. */
+export const GENERIC_ERROR = 'Something went wrong. Try again, or tell the admin if it keeps happening.';
+
+/** Logs the real error on the server and returns the generic message for the browser. */
+export function logError(context: string, err: unknown): string {
+	console.error(`AACCUP ${context}:`, err instanceof Error ? err.message : err);
+	return GENERIC_ERROR;
+}
+
+/**
+ * Turn a Supabase error into a form failure with a readable message. Database details stay in
+ * the server log; only the app's own messages (raise exception in its functions, code P0001) pass.
+ */
 export function dbFail(err: { message: string; code?: string } | null, values: Record<string, unknown> = {}) {
 	if (!err) return null;
 	const message =
@@ -55,8 +67,11 @@ export function dbFail(err: { message: string; code?: string } | null, values: R
 			: err.code === '42501'
 				? 'Your role cannot make this change.'
 				: err.code === '23514'
-					? `A value is not allowed: ${err.message}`
-					: err.message;
+					? 'A value is not allowed.'
+					: err.code === 'P0001'
+						? err.message
+						: GENERIC_ERROR;
+	if (message !== err.message) console.error('AACCUP database error:', err.code, err.message);
 	return fail(400, { message, ...values });
 }
 

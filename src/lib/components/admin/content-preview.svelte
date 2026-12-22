@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import { site } from '#lib/data/site.js';
+	import { safeHref } from '#lib/safe-href.js';
 
 	type Slide = {
 		src: string;
@@ -119,7 +120,7 @@
 			<div class="p-6">
 				<p class="font-mono text-[13px] text-ink-soft">{label}</p>
 				{#if blockKey === 'vmgo.source'}
-					<a href={value} target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1.5 border-b border-ink pb-1 text-[13px] font-medium text-ink">
+					<a href={safeHref(value)} target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1.5 border-b border-ink pb-1 text-[13px] font-medium text-ink">
 						{value || 'https://www.ctu.edu.ph/moalboal/about/vmgo/'}
 						<ArrowUpRight class="size-3.5" />
 					</a>

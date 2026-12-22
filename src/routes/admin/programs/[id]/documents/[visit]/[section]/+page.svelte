@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import { enhance } from '#lib/admin-enhance.js';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste';
@@ -198,7 +199,7 @@
 							<p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-soft">
 								<span>{kindLabel(document.kind)}</span>
 								{#if document.drive_url}
-									<a href={document.drive_url} target="_blank" rel="noopener noreferrer" class="inline-flex max-w-[16rem] items-center gap-1 truncate underline underline-offset-2 hover:text-ink">
+									<a href={safeHref(document.drive_url)} target="_blank" rel="noopener noreferrer" class="inline-flex max-w-[16rem] items-center gap-1 truncate underline underline-offset-2 hover:text-ink">
 										Open link <ArrowUpRight class="size-3" />
 									</a>
 									{#if !previewUrl(document.drive_url)}
@@ -295,7 +296,7 @@
 										<span class="border border-ink/20 px-1">{complianceLabels[item.status as keyof typeof complianceLabels] ?? item.status}</span>
 										{#if item.action_taken}<span class="line-clamp-1">{item.action_taken}</span>{:else}<span>No action written yet</span>{/if}
 										{#if item.evidence_url}
-											<a href={item.evidence_url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 underline underline-offset-2 hover:text-ink">Evidence <ArrowUpRight class="size-3" /></a>
+											<a href={safeHref(item.evidence_url)} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 underline underline-offset-2 hover:text-ink">Evidence <ArrowUpRight class="size-3" /></a>
 										{/if}
 									</p>
 								</div>

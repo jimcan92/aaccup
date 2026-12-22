@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import DocumentSkeleton from '#lib/components/site/document-skeleton.svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -83,7 +84,7 @@
 	<div class="border-b border-rule bg-program-soft/40 pb-3 pr-2 pt-2 sm:pr-3" style:padding-left={indent(depth)}>
 		<div class="mb-2 flex items-center justify-end gap-2">
 			<a
-				href={entry.url}
+				href={safeHref(entry.url)}
 				target="_blank"
 				rel="noopener noreferrer"
 				class="inline-flex h-8 items-center gap-1.5 border border-program/40 bg-paper px-3 text-[13px] font-medium text-program-ink transition-colors hover:bg-program-soft"

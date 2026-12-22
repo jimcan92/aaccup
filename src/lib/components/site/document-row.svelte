@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import DocumentSkeleton from '#lib/components/site/document-skeleton.svelte';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -104,7 +105,7 @@
 			{/if}
 			{#if isFolder}
 				<a
-					href={document.driveUrl}
+					href={safeHref(document.driveUrl)}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="inline-flex items-center gap-1 text-[13px] font-medium text-program hover:underline"
@@ -141,7 +142,7 @@
 	<div class={cn(expanded && 'border-b border-program/40 bg-program-soft/40')}>
 		<a
 			bind:this={row}
-			href={document.driveUrl}
+			href={safeHref(document.driveUrl)}
 			target="_blank"
 			rel="noopener noreferrer"
 			class={cn('group block border-b border-rule px-2 py-4 transition-colors hover:bg-program-soft sm:px-3', expanded && 'border-program/30 bg-program-soft', className)}
@@ -156,7 +157,7 @@
 			<div class="px-2 pb-4 pt-3 sm:px-3">
 				<div class="mb-2 flex items-center justify-end gap-2">
 					<a
-						href={document.driveUrl}
+						href={safeHref(document.driveUrl)}
 						target="_blank"
 						rel="noopener noreferrer"
 						class="inline-flex h-8 items-center gap-1.5 border border-program/40 bg-paper px-3 text-[13px] font-medium text-program-ink transition-colors hover:bg-program-soft"

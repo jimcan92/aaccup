@@ -280,7 +280,7 @@
 									<input bind:value={photo.src} aria-label="Photo link" placeholder="Upload, or paste a Google Drive / image link" class="{field} font-mono text-[12px]" />
 									<label class="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-rule px-3 text-[13px] font-medium hover:border-ink/30" data-loading={uploading === index ? '' : undefined}>
 										{#if uploading !== index}<ImagePlus class="size-4" />{/if} {uploading === index ? 'Uploading…' : 'Upload'}
-										<input type="file" accept="image/*" class="sr-only" onchange={(event) => upload(index, (event.currentTarget as HTMLInputElement).files?.[0])} />
+										<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="sr-only" onchange={(event) => upload(index, (event.currentTarget as HTMLInputElement).files?.[0])} />
 									</label>
 								</div>
 								<input bind:value={photo.caption} aria-label="Caption" placeholder="Caption (shown under the photo)" class={field} />

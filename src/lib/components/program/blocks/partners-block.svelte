@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import RichText from '#lib/components/site/rich-text.svelte';
@@ -79,7 +80,7 @@
 						<li use:reveal={{ delay: stagger(index) }}>
 							<svelte:element
 								this={partner.href ? 'a' : 'div'}
-								href={partner.href || undefined}
+								href={partner.href ? safeHref(partner.href) : undefined}
 								target={partner.href ? '_blank' : undefined}
 								rel={partner.href ? 'noopener noreferrer' : undefined}
 								class="group flex h-full flex-col border border-rule p-5 transition-colors {partner.href ? 'hover:border-program/50' : ''} {detailed(partner) ? `${card[tone]} gap-2` : 'items-center justify-center gap-3 bg-paper text-center'}"

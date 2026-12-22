@@ -41,6 +41,16 @@ It creates:
 
 It also creates the `public-images` storage bucket and all RLS policies.
 
+### Security migrations
+
+These have a fixed order around a deploy, so run them one at a time in the SQL Editor.
+`supabase db push` would apply them all at once.
+
+1. Test them first: `pnpm test:db`.
+2. Before deploying the app: run `202612130001`, then `202612220001`.
+3. Deploy the app and check that the new version is live.
+4. Only then run `202612220002`.
+
 ## 2. Sign-in: CTU Accounts SSO
 
 Staff do **not** sign in with Supabase Auth. The admin uses the shared CTU Accounts session
@@ -52,8 +62,11 @@ Staff do **not** sign in with Supabase Auth. The admin uses the shared CTU Accou
 4. The server gets a real Supabase session for that user: it asks Supabase Auth for a one-time
    login link (`generateLink`, no email is sent) and redeems it right away. The token is signed by
    the project's own keys, so it survives JWT key rotation. Role, program, and area come from
-   `app_metadata`, so every RLS policy and workflow RPC applies unchanged. The session lives in an
-   httpOnly cookie and is refreshed when it expires or the person's role changes.
+   `app_metadata`, so every RLS policy and workflow RPC applies unchanged. Only the access
+   token is kept, in an httpOnly cookie that lasts no longer than the token; no refresh token is
+   stored. When it expires or the person's role changes, the server issues a new session the same
+   way. Signing out (`POST /admin/logout`) revokes the session, clears the AACCUP cookies, and
+   continues to the CTU Accounts sign-out.
 
 This only works on a `*.ctu-moalboal.online` host. On `localhost`, set `AACCUP_DEV_SSO_EMAIL`
 in `.env`; it is ignored in production builds.
@@ -71,13 +84,14 @@ For the very first admin, in **Authentication → Users → Add user**, create a
 email (no password needed, tick *Auto confirm*), copy the UUID, then run:
 
 ```sql
-update public.profiles
-set role = 'admin', full_name = 'Campus MIS'
-where id = '00000000-0000-0000-0000-000000000000';
-
+-- First: giving the user a role creates their profile.
 update auth.users
 set raw_app_meta_data =
   coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+where id = '00000000-0000-0000-0000-000000000000';
+
+update public.profiles
+set role = 'admin', full_name = 'Campus MIS'
 where id = '00000000-0000-0000-0000-000000000000';
 ```
 

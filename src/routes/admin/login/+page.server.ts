@@ -6,14 +6,14 @@ import {
 	PUBLIC_SUPABASE_ANON_KEY
 } from '$app/env/public';
 
+import { safeNext } from '#lib/safe-next.js';
 import { ssoLoginUrl } from '#lib/server/sso.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const next = url.searchParams.get('next') || '/admin';
 	const origin = (PUBLIC_SITE_URL || url.origin).replace(/\/$/, '');
 	// Only same-site paths survive the round trip through Accounts.
-	const returnTo = `${origin}${next.startsWith('/') && !next.startsWith('//') ? next : '/admin'}`;
+	const returnTo = `${origin}${safeNext(url.searchParams.get('next'), url.origin)}`;
 
 	const configured = Boolean(PUBLIC_SUPABASE_URL && PUBLIC_SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY);
 

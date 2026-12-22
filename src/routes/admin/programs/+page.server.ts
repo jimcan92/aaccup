@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { fail } from '@sveltejs/kit';
-import { canManage, dbFail, requireStaff, SLUG, staffProgramIds, text } from '#lib/server/admin.js';
+import { canManage, dbFail, logError, requireStaff, SLUG, staffProgramIds, text } from '#lib/server/admin.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (programIds) query = query.in('id', programIds);
 
 	const { data, error } = await query;
-	return { programs: data ?? [], error: error?.message ?? null, canManage: canManage(staff) };
+	return { programs: data ?? [], error: error ? logError('programs list', error) : null, canManage: canManage(staff) };
 };
 
 export const actions: Actions = {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import Photo from '#lib/components/site/photo.svelte';
 	import RichText from '#lib/components/site/rich-text.svelte';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -19,7 +20,7 @@
 {#snippet heading(item: NewsItem, large: boolean)}
 	<h3 class="font-display font-semibold leading-snug tracking-[-0.02em] text-ink {large ? 'text-[clamp(1.3rem,2.2vw,1.7rem)] leading-tight' : 'text-[18px]'}">
 		{#if item.href}
-			<a href={item.href} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="inline-flex items-start gap-1 hover:text-program hover:underline hover:underline-offset-4">
+			<a href={safeHref(item.href)} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="inline-flex items-start gap-1 hover:text-program hover:underline hover:underline-offset-4">
 				{item.title}<ArrowUpRight class="mt-1 size-4 shrink-0" />
 			</a>
 		{:else}
@@ -36,7 +37,7 @@
 				<li class="grid items-center gap-6 border-b border-rule py-8 md:grid-cols-2 md:gap-12 md:py-12">
 					<div class={side[index] === 'right' ? 'md:order-2' : ''}>
 						{#if item.href}
-							<a href={item.href} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="block" tabindex="-1" aria-hidden="true">
+							<a href={safeHref(item.href)} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="block" tabindex="-1" aria-hidden="true">
 								<Photo src={item.photo} alt="" width={1200} class="aspect-square w-full border border-rule transition-opacity hover:opacity-90" loading="lazy" />
 							</a>
 						{:else}
@@ -52,7 +53,7 @@
 							</div>
 						{/if}
 						{#if item.href}
-							<a href={item.href} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-program hover:underline hover:underline-offset-4">
+							<a href={safeHref(item.href)} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-program hover:underline hover:underline-offset-4">
 								Read the full story <ArrowUpRight class="size-4" />
 							</a>
 						{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import RichText from '#lib/components/site/rich-text.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -88,7 +89,7 @@
 
 			{#if content.button?.label && content.button.href}
 				<a
-					href={content.button.href}
+					href={safeHref(content.button.href)}
 					target={external ? '_blank' : undefined}
 					rel={external ? 'noopener noreferrer' : undefined}
 					class="mt-8 inline-flex h-11 items-center gap-2 bg-program px-5 text-[14px] font-semibold text-program-contrast transition-opacity hover:opacity-90"

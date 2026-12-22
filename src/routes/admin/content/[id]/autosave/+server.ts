@@ -1,6 +1,8 @@
+import { logError, requireStaff } from '#lib/server/admin.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals, params }) => {
+	requireStaff(locals, ['admin', 'focal']);
 	if (!locals.supabase) {
 		return Response.json({ error: 'Supabase is not configured.' }, { status: 500 });
 	}
@@ -19,7 +21,7 @@ export const POST: RequestHandler = async ({ request, locals, params }) => {
 		.maybeSingle();
 
 	if (readError) {
-		return Response.json({ error: readError.message }, { status: 400 });
+		return Response.json({ error: logError('content autosave read', readError) }, { status: 400 });
 	}
 
 	if (!block) {
@@ -40,7 +42,7 @@ export const POST: RequestHandler = async ({ request, locals, params }) => {
 		.eq('id', params.id);
 
 	if (error) {
-		return Response.json({ error: error.message }, { status: 400 });
+		return Response.json({ error: logError('content autosave', error) }, { status: 400 });
 	}
 
 	return Response.json({ ok: true, savedAt: new Date().toISOString() });

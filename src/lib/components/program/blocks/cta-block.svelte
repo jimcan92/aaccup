@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import type { CtaContent } from '#lib/landing.js';
+	import { safeHref } from '#lib/safe-href.js';
 
 	// A band in the program colour; it stands apart from the white and grey blocks on purpose.
 	let { content }: { content: CtaContent } = $props();
@@ -21,7 +22,7 @@
 			<div class="flex shrink-0 flex-wrap gap-3">
 				{#each buttons as button, index (index)}
 					<a
-						href={button.href}
+						href={safeHref(button.href)}
 						target={external(button.href) ? '_blank' : undefined}
 						rel={external(button.href) ? 'noopener noreferrer' : undefined}
 						class={index === 0

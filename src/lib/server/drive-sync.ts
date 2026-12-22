@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { driveFolderId } from '#lib/drive-url.js';
+import { logError } from '#lib/server/admin.js';
 import { driveConfigured, folderHasFiles, formatFromMime, isFolder, listFolder, type DriveItem } from './drive';
 import { groupScope, kindFromName, matchFolders, titleFromName, type MatchFolder, type MatchSection } from './drive-match';
 import { supabaseService } from './sso';
@@ -79,7 +80,8 @@ async function syncAreaFolder(db: SupabaseClient, area: AreaRow, totals: SyncTot
 	try {
 		items = await listFolder(area.drive_folder_id, { checkAccess: true });
 	} catch (err) {
-		totals.errors.push(`${area.title}: ${(err as Error).message}`);
+		console.error('AACCUP drive sync: cannot list folder', area.id, (err as Error).message);
+		totals.errors.push(`${area.title}: the Drive folder could not be read.`);
 		return;
 	}
 
@@ -89,7 +91,8 @@ async function syncAreaFolder(db: SupabaseClient, area: AreaRow, totals: SyncTot
 		.eq('area_id', area.id)
 		.eq('source', 'drive');
 	if (error) {
-		totals.errors.push(`${area.title}: ${error.message}`);
+		console.error('AACCUP drive sync: cannot read documents', area.id, error.message);
+		totals.errors.push(`${area.title}: its documents could not be read.`);
 		return;
 	}
 
@@ -112,7 +115,7 @@ async function syncAreaFolder(db: SupabaseClient, area: AreaRow, totals: SyncTot
 			hasFiles.set(item.id, filled);
 			if (!filled) totals.emptyFolders += 1;
 		} catch (err) {
-			totals.errors.push(`${item.name}: ${(err as Error).message}`);
+			totals.errors.push(`${item.name}: ${logError('drive sync folder check', err)}`);
 		}
 	});
 
@@ -142,7 +145,7 @@ async function syncAreaFolder(db: SupabaseClient, area: AreaRow, totals: SyncTot
 				sort_order: nextSort++,
 				workflow: 'draft'
 			});
-			if (insertError) totals.errors.push(`${item.name}: ${insertError.message}`);
+			if (insertError) totals.errors.push(`${item.name}: ${logError('drive sync insert', insertError)}`);
 			else totals.added += 1;
 			return;
 		}
@@ -170,7 +173,7 @@ async function syncAreaFolder(db: SupabaseClient, area: AreaRow, totals: SyncTot
 				...(clearChoice ? { shown_files: null } : {})
 			})
 			.eq('id', doc.id);
-		if (updateError) totals.errors.push(`${item.name}: ${updateError.message}`);
+		if (updateError) totals.errors.push(`${item.name}: ${logError('drive sync update', updateError)}`);
 		else totals.updated += 1;
 	});
 
@@ -180,7 +183,7 @@ async function syncAreaFolder(db: SupabaseClient, area: AreaRow, totals: SyncTot
 			.from('documents')
 			.update({ drive_missing: true, workflow: 'archived' })
 			.in('id', gone.map((doc) => doc.id));
-		if (missingError) totals.errors.push(`${area.title}: ${missingError.message}`);
+		if (missingError) totals.errors.push(`${area.title}: ${logError('drive sync mark missing', missingError)}`);
 		else totals.missing += gone.length;
 	}
 
@@ -245,7 +248,7 @@ async function matchVisitFolders(db: SupabaseClient, visitId: string, totals: Sy
 				area.drive_folder_id = folder?.id ?? null;
 			}
 		} catch (err) {
-			totals.errors.push(`Root folder: ${(err as Error).message}`);
+			totals.errors.push(`Root folder: ${logError('drive sync root folder', err)}`);
 		}
 	}
 

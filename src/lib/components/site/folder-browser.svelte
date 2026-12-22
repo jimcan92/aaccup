@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import DocumentSkeleton from '#lib/components/site/document-skeleton.svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -152,7 +153,7 @@
 				{/if}
 				<p class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{selected.name}</p>
 				<a
-					href={selected.url}
+					href={safeHref(selected.url)}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="inline-flex h-8 shrink-0 items-center gap-1.5 border border-rule px-2.5 text-[12px] font-medium text-ink transition-colors hover:bg-salt"

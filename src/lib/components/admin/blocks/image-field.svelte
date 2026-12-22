@@ -32,6 +32,6 @@
 	<input bind:value aria-label={`${label} link`} placeholder={`${label}: upload, or paste a Drive / image link`} class="{field} min-w-0 font-mono text-[12px]" />
 	<label class="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border border-rule px-3 text-[13px] font-medium hover:border-ink/30" data-loading={uploading ? '' : undefined}>
 		{#if !uploading}<ImagePlus class="size-4" />{/if} {uploading ? 'Uploading…' : 'Upload'}
-		<input type="file" accept="image/*" class="sr-only" onchange={(event) => upload((event.currentTarget as HTMLInputElement).files?.[0])} />
+		<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="sr-only" onchange={(event) => upload((event.currentTarget as HTMLInputElement).files?.[0])} />
 	</label>
 </div>

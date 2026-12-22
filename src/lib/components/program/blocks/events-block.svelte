@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import RichText from '#lib/components/site/rich-text.svelte';
 	import Photo from '#lib/components/site/photo.svelte';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -63,7 +64,7 @@
 {#snippet title(item: EventItem, size: string)}
 	<h3 class="text-balance font-display font-semibold leading-[1.1] tracking-[-0.03em] text-ink {size}">
 		{#if item.href}
-			<a href={item.href} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="hover:text-program hover:underline hover:underline-offset-4">
+			<a href={safeHref(item.href)} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined} class="hover:text-program hover:underline hover:underline-offset-4">
 				{item.title}<ArrowUpRight class="ml-1 inline size-[0.8em] align-[-0.05em]" />
 			</a>
 		{:else}{item.title}{/if}

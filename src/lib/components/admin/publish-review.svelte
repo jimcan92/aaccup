@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import { enhance } from '#lib/admin-enhance.js';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -168,7 +169,7 @@
 							{kindLabel(current.kind)}{isFolder ? ' · Folder: visitors see the files inside it, as in this preview' : ''}
 						</p>
 						{#if current.drive_url}
-							<a href={current.drive_url} target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex items-center gap-1 text-[12px] underline underline-offset-2 hover:text-ink">
+							<a href={safeHref(current.drive_url)} target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex items-center gap-1 text-[12px] underline underline-offset-2 hover:text-ink">
 								Open in Drive <ArrowUpRight class="size-3" />
 							</a>
 						{/if}

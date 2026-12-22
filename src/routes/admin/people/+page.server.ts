@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { logError } from '#lib/server/admin.js';
 import { STAFF_ROLES, supabaseService, type StaffRole } from '#lib/server/sso.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -36,17 +37,17 @@ async function setAreas(supabase: SupabaseClient, profileId: string, areas: stri
 		return null;
 	}
 	const { data: current, error: readError } = await supabase.from('area_members').select('area_id').eq('profile_id', profileId);
-	if (readError) return readError.message;
+	if (readError) return logError('people sections read', readError);
 	const have = new Set((current ?? []).map((row) => row.area_id as string));
 	const drop = [...have].filter((id) => !areas.includes(id));
 	const add = areas.filter((id) => !have.has(id));
 	if (drop.length) {
 		const { error } = await supabase.from('area_members').delete().eq('profile_id', profileId).in('area_id', drop);
-		if (error) return error.message;
+		if (error) return logError('people sections save', error);
 	}
 	if (add.length) {
 		const { error } = await supabase.from('area_members').insert(add.map((area_id) => ({ profile_id: profileId, area_id })));
-		if (error) return error.message;
+		if (error) return logError('people sections save', error);
 	}
 	return null;
 }
@@ -82,7 +83,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			program_id,
 			label: kind === 'previous' && number ? `Area ${number} · ${title}` : title
 		})),
-		error: people.error?.message ?? null
+		error: people.error ? logError('people list', people.error) : null
 	};
 };
 
@@ -110,7 +111,10 @@ export const actions: Actions = {
 			user_metadata: { full_name: fullName },
 			app_metadata: { role: parsed.role, program_id: parsed.programId, area_id: parsed.areaId, provider: 'ctu-accounts' }
 		});
-		if (createError || !created.user) return fail(400, { message: createError?.message ?? 'Could not add this person.', email, fullName });
+		if (createError || !created.user) {
+			if (createError) logError('people add', createError);
+			return fail(400, { message: 'Could not add this person.', email, fullName });
+		}
 
 		const { error: roleError } = await supabase.rpc('admin_set_role', {
 			p_user: created.user.id,
@@ -118,7 +122,7 @@ export const actions: Actions = {
 			p_program_id: parsed.programId,
 			p_area_id: parsed.areaId
 		});
-		if (roleError) return fail(400, { message: roleError.message, email, fullName });
+		if (roleError) return fail(400, { message: logError('people add role', roleError), email, fullName });
 
 		const areasError = await setAreas(supabase, created.user.id, parsed.areas);
 		if (areasError) return fail(400, { message: areasError, email, fullName });
@@ -147,7 +151,7 @@ export const actions: Actions = {
 			p_program_id: parsed.programId,
 			p_area_id: parsed.areaId
 		});
-		if (roleError) return fail(400, { message: roleError.message });
+		if (roleError) return fail(400, { message: logError('people role', roleError) });
 
 		const areasError = await setAreas(supabase, id, parsed.areas);
 		if (areasError) return fail(400, { message: areasError });
@@ -165,7 +169,7 @@ export const actions: Actions = {
 
 		// Deleting the auth user cascades to the profile; revisions keep their history with a null actor.
 		const { error: deleteError } = await service.auth.admin.deleteUser(id);
-		if (deleteError) return fail(400, { message: deleteError.message });
+		if (deleteError) return fail(400, { message: logError('people remove', deleteError) });
 
 		return { message: 'Removed. Their CTU account no longer opens the AACCUP Desk.' };
 	}

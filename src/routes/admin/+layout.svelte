@@ -32,6 +32,10 @@
 		].filter((item) => item !== null)
 	);
 
+	// Icon rail: the public site link and the sign-out button look the same. Sign-out is a plain form
+	// post (no enhance): it ends on CTU Accounts, so the browser itself must navigate.
+	const railAction = 'group relative grid size-10 place-items-center text-paper/65 hover:bg-paper/8 hover:text-paper';
+
 	// Public links from the admin skip the CDN cache (see fresh-link.ts).
 	function stampFresh(event: Event) {
 		const link = event.currentTarget as HTMLAnchorElement;
@@ -112,14 +116,20 @@
 			<span title={`${name} · ${roleInfo[data.staff.role]?.label ?? data.staff.role}`}>
 				{@render avatar(name, 'text-[13px]')}<span class="sr-only">{name}, {roleInfo[data.staff.role]?.label ?? data.staff.role}</span>
 			</span>
-			{#each [{ href: '/', label: 'View public site', icon: ArrowUpRight, isFresh: true }, { href: data.logoutUrl, label: 'Sign out of CTU Accounts', icon: LogOut, isFresh: false }] as link (link.label)}
-				{@const Icon = link.icon}
-				<a href={link.href} onpointerdown={link.isFresh ? stampFresh : undefined} class="group relative grid size-10 place-items-center text-paper/65 hover:bg-paper/8 hover:text-paper">
-					<Icon class="size-4" />
-					<span class="sr-only">{link.label}</span>
-					<span class="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap bg-ink px-2.5 py-1.5 text-[12px] font-medium text-paper opacity-0 shadow-lg ring-1 ring-paper/15 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">{link.label}</span>
-				</a>
-			{/each}
+			{#snippet railLabel(label: string)}
+				<span class="sr-only">{label}</span>
+				<span class="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap bg-ink px-2.5 py-1.5 text-[12px] font-medium text-paper opacity-0 shadow-lg ring-1 ring-paper/15 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">{label}</span>
+			{/snippet}
+			<a href="/" onpointerdown={stampFresh} class={railAction}>
+				<ArrowUpRight class="size-4" />
+				{@render railLabel('View public site')}
+			</a>
+			<form method="POST" action="/admin/logout">
+				<button type="submit" class={railAction}>
+					<LogOut class="size-4" />
+					{@render railLabel('Sign out of CTU Accounts')}
+				</button>
+			</form>
 			<ThemeToggle class="text-paper/65 hover:bg-paper/8 hover:text-paper" />
 		</div>
 	{/if}
@@ -139,10 +149,12 @@
 				View public site
 				<ArrowUpRight class="size-3.5" />
 			</a>
-			<a href={data.logoutUrl} class="flex items-center justify-between px-1 py-1.5 text-[13px] text-paper/70 hover:text-paper">
-				Sign out of CTU Accounts
-				<LogOut class="size-3.5" />
-			</a>
+			<form method="POST" action="/admin/logout">
+				<button type="submit" class="flex w-full items-center justify-between px-1 py-1.5 text-[13px] text-paper/70 hover:text-paper">
+					Sign out of CTU Accounts
+					<LogOut class="size-3.5" />
+				</button>
+			</form>
 			<div class="flex items-center justify-between px-1 text-[13px] text-paper/70">
 				Light or dark
 				<ThemeToggle class="-mr-3 size-9 hover:text-paper" />

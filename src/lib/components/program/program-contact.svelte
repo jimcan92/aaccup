@@ -4,6 +4,7 @@
 	import Phone from '@lucide/svelte/icons/phone';
 	import type { Program } from '#lib/data/types.js';
 	import { imageSrc } from '#lib/image-url.js';
+	import { safeHref } from '#lib/safe-href.js';
 
 	// The program's email, phone and website: compact chips in the hero, or tiles in their own section.
 	let { program, variant }: { program: Program; variant: 'chips' | 'section' } = $props();
@@ -20,7 +21,7 @@
 		[
 			program.email && { label: 'Email', value: program.email, href: `mailto:${program.email}`, icon: Mail, external: false },
 			program.phone && { label: 'Call', value: program.phone, href: `tel:${program.phone.replace(/[^\d+]/g, '')}`, icon: Phone, external: false },
-			program.website && { label: 'Website', value: host(program.website), href: program.website, icon: Globe, external: true }
+			program.website && { label: 'Website', value: host(program.website), href: safeHref(program.website), icon: Globe, external: true }
 		].filter((item) => !!item)
 	);
 </script>

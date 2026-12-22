@@ -15,8 +15,8 @@ import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$app/env/public';
  * 1. The browser sends the shared `ctu.session_token` cookie (scoped to .ctu-moalboal.online).
  * 2. We forward only the CTU cookies to Accounts' Better Auth `get-session` endpoint.
  * 3. The SSO email must match a row in `profiles` that an AACCUP admin added.
- * 4. We sign a short-lived Supabase JWT for that profile, so the existing RLS policies,
- *    workflow RPCs and area-chair limits apply unchanged.
+ * 4. Supabase Auth issues a short-lived session for that profile (see "Staff sessions" below),
+ *    so the existing RLS policies, workflow RPCs and area-chair limits apply unchanged.
  */
 
 export const STAFF_ROLES = ['admin', 'focal', 'reviewer', 'area_chair', 'task_force'] as const;
@@ -251,13 +251,15 @@ export async function findStaffProfile(email: string): Promise<StaffProfile | nu
  * Staff sessions are real Supabase Auth sessions, so tokens are signed by the project's own
  * keys (currently ES256) and survive key rotation. After the SSO check, the server asks
  * Supabase for a one-time login link for the staff email (generateLink sends no email) and
- * redeems it immediately. The session is kept in an httpOnly cookie and refreshed when it
- * expires or when the person's role changes.
+ * redeems it immediately. Only the access token is kept, in an httpOnly cookie that lasts no
+ * longer than the token. The refresh token is dropped: when the token expires or the person's
+ * role changes, a new session is issued the same way, after the SSO and profile checks.
  */
 
 const SESSION_COOKIE = 'aaccup_staff_session';
 
-type StoredSession = { email: string; access_token: string; refresh_token: string; expires_at: number };
+/** Cookies from before this change also hold a refresh_token; it is ignored and never written again. */
+type StoredSession = { email: string; access_token: string; expires_at: number };
 
 type Cookies = {
 	get(name: string): string | undefined;
@@ -273,38 +275,59 @@ function claims(token: string): { app_metadata?: Record<string, unknown> } {
 	}
 }
 
-/** The token's role/program/area must match the profile; otherwise refresh to pick up changes. */
+/** The token's role/program/area must match the profile; otherwise a new session picks up the changes. */
 function claimsMatch(token: string, profile: StaffProfile): boolean {
 	const meta = claims(token).app_metadata ?? {};
 
 	return meta.role === profile.role && (meta.program_id ?? null) === profile.program_id && (meta.area_id ?? null) === profile.area_id;
 }
 
-function readSession(cookies: Cookies, email: string): StoredSession | null {
+function readSession(cookies: Cookies): StoredSession | null {
 	try {
 		const raw = cookies.get(SESSION_COOKIE);
-		const session = raw ? JSON.parse(raw) as StoredSession : null;
-		return session?.email === email ? session : null;
+		return raw ? JSON.parse(raw) as StoredSession : null;
 	} catch {
 		return null;
 	}
 }
 
-function saveSession(cookies: Cookies, email: string, session: { access_token: string; refresh_token: string; expires_at?: number }) {
+function saveSession(cookies: Cookies, email: string, session: { access_token: string; expires_at?: number }) {
+	const now = Math.floor(Date.now() / 1000);
+	const expires_at = session.expires_at ?? now + 3600;
 	cookies.set(
 		SESSION_COOKIE,
 		JSON.stringify({
 			email,
 			access_token: session.access_token,
-			refresh_token: session.refresh_token,
-			expires_at: session.expires_at ?? Math.floor(Date.now() / 1000) + 3600
+			expires_at
 		} satisfies StoredSession),
-		{ path: '/', httpOnly: true, secure: !dev, sameSite: 'lax', maxAge: 60 * 60 * 24 * 7 }
+		{ path: '/', httpOnly: true, secure: !dev, sameSite: 'lax', maxAge: Math.max(0, expires_at - now) }
 	);
 }
 
 export function clearStaffSession(cookies: Cookies) {
 	if (cookies.get(SESSION_COOKIE)) cookies.delete(SESSION_COOKIE, { path: '/' });
+}
+
+/**
+ * Sign-out: revokes the Supabase session and drops both AACCUP cookies. Needs only the cookie, so
+ * it also works for someone no longer on the list. Revoking is best effort and time-limited:
+ * a Supabase problem must never keep a person signed in here.
+ */
+export async function endStaffSession(cookies: Cookies) {
+	const token = readSession(cookies)?.access_token;
+	const service = supabaseService();
+	if (token && service) {
+		try {
+			const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timed out')), 5000));
+			const { error } = await Promise.race([service.auth.admin.signOut(token, 'local'), timeout]);
+			if (error) throw error;
+		} catch (err) {
+			console.error('AACCUP sign-out: could not revoke the session', err instanceof Error ? err.message : err);
+		}
+	}
+	cookies.delete(SESSION_COOKIE, { path: '/' });
+	cookies.delete(SSO_CACHE_COOKIE, { path: '/' });
 }
 
 function clientWithToken(token: string): SupabaseClient {
@@ -314,30 +337,14 @@ function clientWithToken(token: string): SupabaseClient {
 	});
 }
 
-/** A Supabase client that acts as this staff member under RLS, or null when it cannot sign in. */
-export async function supabaseAsStaff(profile: StaffProfile, cookies: Cookies): Promise<SupabaseClient | null> {
+type IssuedSession = { access_token: string; expires_at?: number };
+
+async function issueSession(email: string): Promise<IssuedSession | null> {
 	const anon = supabaseAnon();
 	const service = supabaseService();
 	if (!anon || !service) return null;
 
-	const stored = readSession(cookies, profile.email);
-	const now = Math.floor(Date.now() / 1000);
-
-	if (stored && stored.expires_at - 60 > now && claimsMatch(stored.access_token, profile)) {
-		return clientWithToken(stored.access_token);
-	}
-
-	// Expired, or the role changed: a refresh returns a token with the current app_metadata.
-	if (stored) {
-		const { data } = await anon.auth.refreshSession({ refresh_token: stored.refresh_token });
-		if (data.session && claimsMatch(data.session.access_token, profile)) {
-			saveSession(cookies, profile.email, data.session);
-			return clientWithToken(data.session.access_token);
-		}
-	}
-
-	// No usable session: issue a fresh one for the invited email.
-	const { data: link, error: linkError } = await service.auth.admin.generateLink({ type: 'magiclink', email: profile.email });
+	const { data: link, error: linkError } = await service.auth.admin.generateLink({ type: 'magiclink', email });
 	if (linkError || !link.properties?.hashed_token) {
 		console.error('AACCUP staff session: generateLink failed', linkError?.message);
 		return null;
@@ -348,7 +355,49 @@ export async function supabaseAsStaff(profile: StaffProfile, cookies: Cookies): 
 		console.error('AACCUP staff session: verifyOtp failed', error?.message);
 		return null;
 	}
+	return data.session;
+}
 
-	saveSession(cookies, profile.email, data.session);
-	return clientWithToken(data.session.access_token);
+/**
+ * One page load sends several requests at once, and a new login link cancels the previous one.
+ * When the token expires, requests for the same person share one new session instead of racing.
+ */
+const issuing = new Map<string, Promise<IssuedSession | null>>();
+
+function issueSessionOnce(email: string): Promise<IssuedSession | null> {
+	let pending = issuing.get(email);
+	if (!pending) {
+		// Another server instance may have issued a link in between, which cancels ours: try once more.
+		pending = issueSession(email)
+			.then((session) => session ?? issueSession(email))
+			.finally(() => issuing.delete(email));
+		issuing.set(email, pending);
+	}
+	return pending;
+}
+
+/** A Supabase client that acts as this staff member under RLS, or null when it cannot sign in. */
+export async function supabaseAsStaff(profile: StaffProfile, cookies: Cookies): Promise<SupabaseClient | null> {
+	if (!PUBLIC_SUPABASE_URL || !PUBLIC_SUPABASE_ANON_KEY) return null;
+
+	const stored = readSession(cookies);
+	const now = Math.floor(Date.now() / 1000);
+
+	if (stored?.email === profile.email && stored.expires_at - 60 > now && claimsMatch(stored.access_token, profile)) {
+		return clientWithToken(stored.access_token);
+	}
+
+	// No session, expired, or the role changed: issue a new one for the invited email.
+	const session = await issueSessionOnce(profile.email);
+	if (!session) return null;
+
+	// The token is what RLS trusts. If it disagrees with the profile (a role edited outside
+	// the People page), nobody is signed in rather than acting with the profile's role.
+	if (!claimsMatch(session.access_token, profile)) {
+		console.error('AACCUP staff session: token claims do not match the profile', profile.id);
+		return null;
+	}
+
+	saveSession(cookies, profile.email, session);
+	return clientWithToken(session.access_token);
 }

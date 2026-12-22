@@ -6,6 +6,7 @@ import {
 	canPublishArea,
 	isAreaMember,
 	dbFail,
+	logError,
 	formatFromUrl,
 	integer,
 	isHttpUrl,
@@ -252,7 +253,7 @@ export const actions: Actions = {
 			try {
 				name = await folderName(id);
 			} catch (err) {
-				return fail(400, { message: `Cannot open that folder: ${(err as Error).message}` });
+				return fail(400, { message: `Cannot open that folder. ${logError('drive folder open', err)}` });
 			}
 		}
 

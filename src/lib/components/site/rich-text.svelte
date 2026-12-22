@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import { parseInline, parseRich, type Inline } from '#lib/rich-text.js';
 
 	// Body text with the editors' small formatting set (see rich-text.ts): paragraphs, lists, bold,
@@ -17,7 +18,7 @@
 			<em>{part.text}</em>
 		{:else if part.kind === 'link'}
 			<a
-				href={part.href}
+				href={safeHref(part.href)}
 				target={external(part.href) ? '_blank' : undefined}
 				rel={external(part.href) ? 'noopener noreferrer' : undefined}
 				class="font-medium text-program-ink underline decoration-program/40 underline-offset-[3px] transition-colors hover:decoration-program"

@@ -1,6 +1,6 @@
 import { error, fail, type Actions } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { canManage, dbFail, isHttpUrl, requireStaff, text } from '#lib/server/admin.js';
+import { canManage, dbFail, logError, isHttpUrl, requireStaff, text } from '#lib/server/admin.js';
 import { cleaners } from '#lib/server/landing-content.js';
 import type { StaffProfile } from '#lib/server/sso.js';
 import { blockLabels, sampleContent, type BlockKind } from '#lib/landing.js';
@@ -123,7 +123,7 @@ export async function loadBlocks(supabase: SupabaseClient, programId: string | n
 	)
 		.order('sort_order')
 		.order('created_at');
-	return { blocks: data ?? [], error: loadError?.message ?? null };
+	return { blocks: data ?? [], error: loadError ? logError('landing blocks load', loadError) : null };
 }
 
 /** Form actions for a block editor page; `programOf` reads the program id from the route (null for the home page). */

@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { ssoLogoutUrl } from '#lib/server/sso.js';
+import { safeNext } from '#lib/safe-next.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
@@ -7,7 +7,8 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 
 	// Signed in and on the AACCUP list: the login page has nothing to do.
 	if (isLogin && locals.staff) {
-		redirect(303, url.searchParams.get('next') || '/admin');
+		// Same-site paths only: never an address on another host.
+		redirect(303, safeNext(url.searchParams.get('next'), url.origin));
 	}
 
 	if (!isLogin && !locals.staff) {
@@ -24,7 +25,6 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 		menuPrograms: menuPrograms ?? [],
 		isLogin,
 		staff: locals.staff,
-		ssoUser: locals.ssoUser,
-		logoutUrl: ssoLogoutUrl()
+		ssoUser: locals.ssoUser
 	};
 };

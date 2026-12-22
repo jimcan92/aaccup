@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import RichText from '#lib/components/site/rich-text.svelte';
 	import Photo from '#lib/components/site/photo.svelte';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -177,7 +178,7 @@
 				{#if current.beneficiaries}<p class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink"><Users class="size-4 text-program" />{current.beneficiaries}</p>{/if}
 				{#if current.body}<div class="mt-4 max-w-[68ch] space-y-4 text-[15px] leading-relaxed text-ink-soft"><RichText text={current.body} /></div>{/if}
 				{#if current.href}
-					<a href={current.href} target={external(current.href) ? '_blank' : undefined} rel={external(current.href) ? 'noopener noreferrer' : undefined} class="mt-6 inline-flex h-11 items-center gap-2 bg-program px-5 text-[14px] font-semibold text-program-contrast hover:opacity-90">
+					<a href={safeHref(current.href)} target={external(current.href) ? '_blank' : undefined} rel={external(current.href) ? 'noopener noreferrer' : undefined} class="mt-6 inline-flex h-11 items-center gap-2 bg-program px-5 text-[14px] font-semibold text-program-contrast hover:opacity-90">
 						Open the documents <ArrowUpRight class="size-4" />
 					</a>
 				{/if}

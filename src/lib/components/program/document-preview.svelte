@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safeHref } from '#lib/safe-href.js';
 	import DocumentSkeleton from '#lib/components/site/document-skeleton.svelte';
 	import FolderBrowser from '#lib/components/site/folder-browser.svelte';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -88,7 +89,7 @@
 						<ChevronRight class="size-5" />
 					</button>
 					<a
-						href={found.document.driveUrl}
+						href={safeHref(found.document.driveUrl)}
 						target="_blank"
 						rel="noopener noreferrer"
 						class="ml-1 inline-flex h-9 items-center gap-1.5 border border-program-contrast/35 px-2.5 text-[13px] font-medium transition-colors hover:bg-program-contrast/10 sm:px-3"
@@ -126,7 +127,7 @@
 							<p class="font-display text-[20px] font-semibold tracking-[-0.03em] text-ink">This record opens on its own page.</p>
 							<p class="mt-2 text-[14px] leading-relaxed text-ink-soft">It is not a Google Drive file, so it cannot be shown here.</p>
 							<a
-								href={found.document.driveUrl}
+								href={safeHref(found.document.driveUrl)}
 								target="_blank"
 								rel="noopener noreferrer"
 								class="on-program mt-5 inline-flex h-10 items-center gap-2 bg-program px-4 text-[13px] font-medium text-program-contrast"

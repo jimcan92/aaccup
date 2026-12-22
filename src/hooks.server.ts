@@ -21,12 +21,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 		!building &&
 		(event.url.pathname.startsWith('/admin') || event.url.searchParams.get('preview') === '1');
 
-	if (needsStaff) {
+	// Signing out needs only the cookie. Resolving staff first could issue a new session just to end
+	// it, or drop the cookie before its session is revoked.
+	if (needsStaff && event.url.pathname !== '/admin/logout') {
 		const ssoUser = await getSsoUser(event.request, event.cookies);
 		event.locals.ssoUser = ssoUser;
 
+		let listed = false;
 		if (ssoUser) {
 			const profile = await findStaffProfile(ssoUser.email);
+			listed = !!profile;
 			const client = profile ? await supabaseAsStaff(profile, event.cookies) : null;
 
 			if (profile && client) {
@@ -35,8 +39,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 			}
 		}
 
-		// Signed out of CTU Accounts or removed from the list: drop the staff session too.
-		if (!event.locals.staff) clearStaffSession(event.cookies);
+		// Signed out of CTU Accounts or removed from the list: drop the staff session too. Not when a
+		// listed person's session could not be issued: a parallel request may just have saved a good one.
+		if (!listed) clearStaffSession(event.cookies);
 	}
 
 	const response = await resolve(event, {
@@ -49,5 +54,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 	response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+	// These responses may set or clear a staff cookie, so a shared cache must never keep them,
+	// whatever the page asked for. A route's own "private" policy (the avatar) is already safe.
+	if (needsStaff && !response.headers.get('cache-control')?.startsWith('private')) {
+		response.headers.set('cache-control', 'private, no-store');
+	}
 	return response;
 };
